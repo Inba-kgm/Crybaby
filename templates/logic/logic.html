@@ -1,0 +1,257 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crybaby - Upload Audio</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="{% static 'css/logic/logic.css' %}">
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="logo">
+          <i class="fas fa-print logo-icon"></i>
+          <h1>Crybaby</h1>
+        </div>
+        <div class="user-actions">
+          <div class="user-info">Welcome, <strong>{{ username }}</strong></div>
+          <a href="{% url 'logout' %}" class="btn btn-logout">Logout</a>
+        </div>
+      </header>
+
+      <div class="upload-container">
+        <h2>Upload Audio Files</h2>
+
+        <div class="upload-area" id="uploadArea">
+          <i class="fas fa-file-audio upload-icon"></i>
+          <div class="upload-text">
+            <p><strong>Click or drag files to upload</strong></p>
+            <p>Supported formats: MP3, WAV, OGG, FLAC</p>
+            <p>Max file size: 100MB</p>
+          </div>
+          <button
+            class="btn btn-upload"
+            onclick="document.getElementById('fileInput').click()"
+          >
+            Select Files
+          </button>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="file-list">
+        <h3>Uploaded Files</h3>
+        <div id="uploadedFilesContainer">
+          <!-- Files will be added here dynamically -->
+        </div>
+        <form
+          method="POST"
+          enctype="multipart/form-data"
+          action="/logic/decode/"
+        >
+          {% csrf_token %}
+          <input
+            type="file"
+            id="fileInput"
+            name="audio-files"
+            class="file-input"
+            accept="audio/*"
+            multiple
+          />
+          <div class="error">
+          {{err}}
+          </div>
+          <input type="submit" class="btn btn-upload" />
+        </form>
+      </div>
+    </div>
+
+    <script>
+      // Store uploaded files data
+      let uploadedFiles = [];
+      
+      // Drag and drop functionality
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const progressBar = document.getElementById("progressBar");
+      const uploadedFilesContainer = document.getElementById("uploadedFilesContainer");
+
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+
+        if (e.dataTransfer.files.length) {
+          fileInput.files = e.dataTransfer.files;
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length) {
+          handleFiles(fileInput.files);
+        }
+      });
+
+      function handleFiles(files) {
+        // Simulate upload process
+        let progress = 0;
+        const interval = setInterval(() => {
+          progress += 5;
+          progressBar.style.width = `${progress}%`;
+
+          if (progress >= 100) {
+            clearInterval(interval);
+            
+            // Process each file
+            for (let i = 0; i < files.length; i++) {
+              const file = files[i];
+              
+              // Create a file object with metadata
+              const fileObj = {
+                name: file.name,
+                size: formatFileSize(file.size),
+                date: new Date().toLocaleDateString('en-US', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric' 
+                }),
+                url: URL.createObjectURL(file),
+                type: file.type
+              };
+              
+              // Add to our uploaded files array
+              uploadedFiles.push(fileObj);
+              
+              // Add to the UI
+              addFileToUI(fileObj);
+            }
+            
+            alert("Files uploaded successfully!");
+            progressBar.style.width = "0%";
+          }
+        }, 100);
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      function addFileToUI(file) {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'file-item';
+        fileItem.dataset.filename = file.name;
+        
+        fileItem.innerHTML = `
+          <div class="file-info">
+            <i class="fas fa-music file-icon"></i>
+            <div class="file-details">
+              <h4>${file.name}</h4>
+              <p>${file.size} • Uploaded on ${file.date}</p>
+              <audio class="audio-player" controls>
+                <source src="${file.url}" type="${file.type}">
+                Your browser does not support the audio element.
+              </audio>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button title="Play" onclick="togglePlayPause('${file.name}')"><i class="fas fa-play"></i></button>
+            <button title="Download" onclick="downloadFile('${file.name}')"><i class="fas fa-download"></i></button>
+            <button title="Delete" onclick="deleteFile('${file.name}')"><i class="fas fa-trash"></i></button>
+          </div>
+        `;
+        
+        uploadedFilesContainer.appendChild(fileItem);
+      }
+
+      // Toggle play/pause for audio files
+      function togglePlayPause(filename) {
+        const fileItem = document.querySelector(`.file-item[data-filename="${filename}"]`);
+        const audioPlayer = fileItem.querySelector('.audio-player');
+        const playButton = fileItem.querySelector('.file-actions button:first-child');
+        
+        if (audioPlayer.classList.contains('active')) {
+          // If already playing, pause it
+          audioPlayer.pause();
+          audioPlayer.classList.remove('active');
+          playButton.innerHTML = '<i class="fas fa-play"></i>';
+          playButton.title = 'Play';
+        } else {
+          // Pause any other playing audio
+          document.querySelectorAll('.audio-player.active').forEach(player => {
+            player.pause();
+            player.classList.remove('active');
+            const btn = player.closest('.file-item').querySelector('.file-actions button:first-child');
+            btn.innerHTML = '<i class="fas fa-play"></i>';
+            btn.title = 'Play';
+          });
+          
+          // Play this audio
+          audioPlayer.classList.add('active');
+          audioPlayer.play();
+          playButton.innerHTML = '<i class="fas fa-pause"></i>';
+          playButton.title = 'Pause';
+          
+          // When audio ends, reset button
+          audioPlayer.onended = function() {
+            audioPlayer.classList.remove('active');
+            playButton.innerHTML = '<i class="fas fa-play"></i>';
+            playButton.title = 'Play';
+          };
+        }
+      }
+
+      // Download file function
+      function downloadFile(filename) {
+        const file = uploadedFiles.find(f => f.name === filename);
+        if (file) {
+          const a = document.createElement('a');
+          a.href = file.url;
+          a.download = file.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+      }
+
+      // Delete file function
+      function deleteFile(filename) {
+        if (confirm('Are you sure you want to delete this file?')) {
+          // Remove from UI
+          const fileItem = document.querySelector(`.file-item[data-filename="${filename}"]`);
+          if (fileItem) {
+            fileItem.remove();
+          }
+          
+          // Remove from array
+          uploadedFiles = uploadedFiles.filter(f => f.name !== filename);
+        }
+      }
+
+      // Add click event to upload area to trigger file input
+      uploadArea.addEventListener("click", () => {
+        fileInput.click();
+      });
+    </script>
+  </body>
+</html>

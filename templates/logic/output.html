@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crybaby - Login Page</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="{% static 'css/login/output.css' %}" />
+  </head>
+  <body>
+    <div class="container sdiv" id="container">
+      <button class="mobile-toggle" id="mobileToggle">
+        <i class="fas fa-exchange-alt"></i>
+      </button>
+
+
+        <h1>Output</h1>
+        <br />
+        <br />
+        {% for key,data in output.items %}
+        <h3>Reason:</h3>
+        <p>Object Number:{{ key }}</p>
+        <p>{{ data }}</p>
+        <br />
+        <br />
+        {% endfor %}
+
+    </div>
+    <script>
+      const signUpButton = document.getElementById("signUp");
+      const signInButton = document.getElementById("signIn");
+      const mobileToggle = document.getElementById("mobileToggle");
+      const container = document.getElementById("container");
+
+      signUpButton.addEventListener("click", () => {
+        container.classList.add("right-panel-active");
+      });
+
+      signInButton.addEventListener("click", () => {
+        container.classList.remove("right-panel-active");
+      });
+
+      mobileToggle.addEventListener("click", () => {
+        container.classList.toggle("right-panel-active");
+      });
+    </script>
+  </body>
+</html>
